@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MISSION 99 | Advanced CET</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#081225;
+ color:white;
+}
+header{
+ background:#101e38;
+ padding:20px;
+ text-align:center;
+ border-bottom:2px solid #16c7ff;
+}
+header h1{color:#16c7ff;margin:0}
+.container{max-width:900px;margin:25px auto;padding:15px}
+.card{
+ background:#142440;
+ padding:22px;
+ border-radius:14px;
+ margin-bottom:18px;
+}
+input,button,select{
+ padding:13px;
+ border-radius:8px;
+ border:none;
+ width:100%;
+ margin:8px 0;
+ font-size:16px;
+}
+button{
+ background:#08b9e8;
+ color:#001426;
+ font-weight:bold;
+ cursor:pointer;
+}
+button:hover{background:#42d7ff}
+.option{
+ background:#243858;
+ padding:14px;
+ margin:9px 0;
+ border-radius:8px;
+ cursor:pointer;
+}
+.option.selected{background:#087da8}
+.hidden{display:none}
+.stats{
+ display:grid;
+ grid-template-columns:repeat(3,1fr);
+ gap:10px;
+}
+.stat{
+ background:#203757;
+ padding:15px;
+ border-radius:10px;
+ text-align:center;
+}
+#timer{color:#ffcc55;font-size:22px}
+table{width:100%;border-collapse:collapse}
+td,th{padding:10px;border-bottom:1px solid #40516c}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>MISSION 99</h1>
+<p>ADVANCED MHT-CET MOCK TEST PORTAL</p>
+</header>
+
+<div class="container">
+
+<div class="card" id="registration">
+<h2>Student Registration</h2>
+<input id="studentName" placeholder="Enter your name">
+<input id="roll" placeholder="Enter roll number">
+<button onclick="startTest()">START MOCK TEST</button>
+</div>
+
+<div class="card hidden" id="exam">
+<div class="stats">
+<div class="stat">Question<br><b id="progress">1/150</b></div>
+<div class="stat">Marks<br><b id="marks">0</b></div>
+<div class="stat">Time<br><b id="timer">180:00</b></div>
+</div>
+
+<h3 id="subject"></h3>
+<h3 id="question"></h3>
+<div id="options"></div>
+
+<button onclick="previous()">PREVIOUS</button>
+<button onclick="next()">NEXT</button>
+<button onclick="submitTest()">SUBMIT TEST</button>
+</div>
+
+<div class="card hidden" id="result">
+<h2>YOUR RESULT</h2>
+<h1 id="score"></h1>
+<div id="breakdown"></div>
+<button onclick="showLeaderboard()">VIEW LEADERBOARD</button>
+</div>
+
+<div class="card hidden" id="leaderboard">
+<h2>🏆 MISSION 99 LEADERBOARD</h2>
+<table>
+<thead><tr><th>Rank</th><th>Name</th><th>Marks</th></tr></thead>
+<tbody id="ranking"></tbody>
+</table>
+</div>
+
+</div>
+
+<script>
+
+// Sample questions. Replace with the complete verified
+// 150-question bank before using this for a real exam.
+
+const questions = [
+{
+s:"Physics",m:1,
+q:"A particle moves in a circle with constant speed. Which quantity changes continuously?",
+o:["Speed","Kinetic energy","Velocity","Mass"],a:2
+},
+{
+s:"Physics",m:1,
+q:"The dimensional formula of Planck's constant is:",
+o:["ML²T⁻¹","MLT⁻²","ML²T⁻²","M⁰L⁰T⁰"],a:0
+},
+{
+s:"Chemistry",m:1,
+q:"Which factor increases the rate of a chemical reaction?",
+o:["Lower temperature","Higher activation energy","Suitable catalyst","Lower concentration"],a:2
+},
+{
+s:"Chemistry",m:1,
+q:"The hybridisation of carbon in ethyne is:",
+o:["sp","sp²","sp³","dsp²"],a:0
+},
+{
+s:"Mathematics",m:2,
+q:"If y=x³-3x²+2, the stationary points occur at:",
+o:["x=0,2","x=1,2","x=0,3","x=1,3"],a:0
+},
+{
+s:"Mathematics",m:2,
+q:"The value of integral ∫₀¹ 2x dx is:",
+o:["0","1","2","4"],a:1
+}
+];
+
+let student="";
+let current=0;
+let answers={};
+let time=180*60;
+let interval;
+let submitted=false;
+
+function startTest(){
+ student=document.getElementById("studentName").value.trim();
+ if(!student){alert("Enter your name first!");return}
+ document.getElementById("registration").classList.add("hidden");
+ document.getElementById("exam").classList.remove("hidden");
+ interval=setInterval(()=>{
+ time--;
+ document.getElementById("timer").textContent=
+ Math.floor(time/60)+":"+String(time%60).padStart(2,"0");
+ if(time<=0)submitTest();
+ },1000);
+ loadQuestion();
+}
+
+function loadQuestion(){
+ let q=questions[current];
+ document.getElementById("progress").textContent=(current+1)+"/"+questions.length;
+ document.getElementById("subject").textContent=q.s+" | "+q.m+" Marks";
+ document.getElementById("question").textContent=q.q;
+ let html="";
+ q.o.forEach((option,i)=>{
+ html+=`<div class="option ${answers[current]===i?'selected':''}"
+ onclick="selectAnswer(${i})">${String.fromCharCode(65+i)}. ${option}</div>`;
+ });
+ document.getElementById("options").innerHTML=html;
+}
+
+function selectAnswer(i){
+ answers[current]=i;
+ loadQuestion();
+}
+
+function next(){
+ if(current<questions.length-1){current++;loadQuestion()}
+}
+
+function previous(){
+ if(current>0){current--;loadQuestion()}
+}
+
+function submitTest(){
+ if(submitted)return;
+ submitted=true;
+ clearInterval(interval);
+
+ let total=0,p=0,c=0,m=0;
+ let correct=0,wrong=0;
+
+ questions.forEach((q,i)=>{
+ if(answers[i]===q.a){
+ total+=q.m;
+ correct++;
+ if(q.s==="Physics")p+=q.m;
+ if(q.s==="Chemistry")c+=q.m;
+ if(q.s==="Mathematics")m+=q.m;
+ }else if(answers[i]!==undefined)wrong++;
+ });
+
+ let result={
+ name:student,
+ marks:total,
+ physics:p,
+ chemistry:c,
+ mathematics:m,
+ correct,
+ wrong,
+ date:new Date().toLocaleString()
+ };
+
+ let data=JSON.parse(localStorage.getItem("mission99")||"[]");
+ data.push(result);
+ localStorage.setItem("mission99",JSON.stringify(data));
+
+ document.getElementById("exam").classList.add("hidden");
+ document.getElementById("result").classList.remove("hidden");
+ document.getElementById("score").textContent=total+" Marks";
+ document.getElementById("breakdown").innerHTML=`
+ <p>Physics: ${p}/50</p>
+ <p>Chemistry: ${c}/50</p>
+ <p>Mathematics: ${m}/100</p>
+ <p>Correct: ${correct}</p>
+ <p>Wrong: ${wrong}</p>
+ <p>Unanswered: ${questions.length-correct-wrong}</p>
+ <p>Accuracy: ${correct+wrong?((correct/(correct+wrong))*100).toFixed(2):0}%</p>
+ `;
+}
+
+function showLeaderboard(){
+ let data=JSON.parse(localStorage.getItem("mission99")||"[]");
+ data.sort((a,b)=>b.marks-a.marks);
+ document.getElementById("leaderboard").classList.remove("hidden");
+ document.getElementById("ranking").innerHTML=data.map((x,i)=>
+ `<tr><td>${i+1}</td><td>${x.name}</td><td>${x.marks}</td></tr>`
+ ).join("");
+}
+
+</script>
+</body>
+</html>
